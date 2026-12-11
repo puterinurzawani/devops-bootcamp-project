@@ -14,6 +14,7 @@
     - name: Refresh apt cache
       apt:
         update_cache: true
+        cache_valid_time: 3600
       register: apt_cache
       retries: 5
       delay: 15

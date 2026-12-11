@@ -1,0 +1,41 @@
+- name: Deploy the ship app and node_exporter on the web server
+  hosts: web
+  become: true
+  vars:
+    ecr_registry: 966427767648.dkr.ecr.ap-southeast-1.amazonaws.com
+    app_image: "{{ ecr_registry }}/devops-bootcamp/final-project-puteri:latest"
+  roles:
+    - prometheus.prometheus.node_exporter
+  tasks:
+    - name: Install the ECR credential helper and the Docker SDK for Python
+      apt:
+        name:
+          - amazon-ecr-credential-helper
+          - python3-docker
+        state: present
+      register: helper_install
+      retries: 5
+      delay: 15
+      until: helper_install is succeeded
+
+    - name: Create the Docker config directory for root
+      file:
+        path: /root/.docker
+        state: directory
+        mode: "0700"
+
+    - name: Pull images from ECR with the instance role
+      copy:
+        dest: /root/.docker/config.json
+        content: '{"credsStore": "ecr-login"}'
+        mode: "0600"
+
+    - name: Run the ship app container on port 80
+      community.docker.docker_container:
+        name: ship-app
+        image: "{{ app_image }}"
+        pull: true
+        restart_policy: unless-stopped
+        published_ports:
+          - "80:80"
+        state: started

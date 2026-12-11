@@ -1,0 +1,23 @@
+plugin: amazon.aws.aws_ec2
+regions:
+  - ap-southeast-1
+
+# Only the two managed servers, never the controller itself
+filters:
+  instance-state-name: running
+  tag:Name:
+    - devops-web-server
+    - devops-monitoring-server
+
+# Hosts are named by private IP (10.0.0.5, 10.0.0.136)
+hostnames:
+  - private-ip-address
+
+# Connect through SSM using the instance ID
+compose:
+  ansible_host: instance_id
+  ansible_aws_ssm_instance_id: instance_id
+
+groups:
+  web: tags.Name == 'devops-web-server'
+  monitoring: tags.Name == 'devops-monitoring-server'

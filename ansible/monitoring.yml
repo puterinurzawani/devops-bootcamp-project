@@ -5,13 +5,16 @@
     stack_dir: /opt/monitoring
 
   tasks:
-    - name: Create the monitoring stack directory
+    - name: Create the monitoring stack directories
       ansible.builtin.file:
-        path: "{{ stack_dir }}"
+        path: "{{ item }}"
         state: directory
         mode: "0755"
+      loop:
+        - "{{ stack_dir }}"
+        - "{{ stack_dir }}/dashboards"
 
-    - name: Copy the Compose file and Grafana data source
+    - name: Copy the Compose file and Grafana provisioning files
       ansible.builtin.copy:
         src: "files/monitoring/{{ item }}"
         dest: "{{ stack_dir }}/{{ item }}"
@@ -19,6 +22,14 @@
       loop:
         - compose.yaml
         - datasource.yaml
+        - dashboards.yaml
+      notify: Restart the monitoring stack
+
+    - name: Copy the Grafana dashboards
+      ansible.builtin.copy:
+        src: files/monitoring/dashboards/
+        dest: "{{ stack_dir }}/dashboards/"
+        mode: "0644"
       notify: Restart the monitoring stack
 
     - name: Copy the Prometheus configuration

@@ -1,0 +1,47 @@
+- name: Deploy Prometheus and Grafana on the monitoring server
+  hosts: monitoring
+  become: true
+  vars:
+    stack_dir: /opt/monitoring
+
+  tasks:
+    - name: Create the monitoring stack directory
+      ansible.builtin.file:
+        path: "{{ stack_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy the Compose file and Grafana data source
+      ansible.builtin.copy:
+        src: "files/monitoring/{{ item }}"
+        dest: "{{ stack_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - compose.yaml
+        - datasource.yaml
+      notify: Restart the monitoring stack
+
+    - name: Copy the Prometheus configuration
+      ansible.builtin.copy:
+        src: files/monitoring/prometheus.yaml
+        dest: "{{ stack_dir }}/prometheus.yaml"
+        mode: "0644"
+      notify: Restart Prometheus
+
+    - name: Start the monitoring stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ stack_dir }}"
+        state: present
+
+  handlers:
+    - name: Restart the monitoring stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ stack_dir }}"
+        state: restarted
+
+    - name: Restart Prometheus
+      community.docker.docker_compose_v2:
+        project_src: "{{ stack_dir }}"
+        services:
+          - prometheus
+        state: restarted

@@ -9,3 +9,4 @@ crash.log
 *.pem
 *.key
 .env
+ansible/roles/

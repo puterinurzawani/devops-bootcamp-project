@@ -53,3 +53,20 @@ resource "aws_iam_role_policy" "controller_ansible" {
 output "ansible_ssm_bucket" {
   value = aws_s3_bucket.ansible_ssm.bucket
 }
+
+# Controller may list instances for the aws_ec2 dynamic inventory (read only)
+resource "aws_iam_role_policy" "controller_inventory" {
+  name = "devops-controller-ec2-describe"
+  role = aws_iam_role.server["controller"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["ec2:DescribeInstances"]
+        Resource = "*"
+      }
+    ]
+  })
+}

@@ -4,5 +4,28 @@
   vars:
     docker_users:
       - ubuntu
+  pre_tasks:
+    - name: Retry apt downloads when the Ubuntu mirror is busy
+      copy:
+        dest: /etc/apt/apt.conf.d/80-retries
+        content: 'Acquire::Retries "5";'
+        mode: "0644"
+
+    - name: Refresh apt cache
+      apt:
+        update_cache: true
+      register: apt_cache
+      retries: 5
+      delay: 15
+      until: apt_cache is succeeded
+
+    - name: Install pigz before the Docker role
+      apt:
+        name: pigz
+        state: present
+      register: pigz_install
+      retries: 5
+      delay: 15
+      until: pigz_install is succeeded
   roles:
     - geerlingguy.docker

@@ -26,14 +26,16 @@ resource "aws_eip" "web" {
 }
 
 resource "aws_instance" "controller" {
-  ami                    = data.aws_ami.ubuntu.id
-  instance_type          = "t3.micro"
-  subnet_id              = aws_subnet.private.id
-  private_ip             = "10.0.0.135"
-  vpc_security_group_ids = [aws_security_group.private.id]
-  iam_instance_profile   = aws_iam_instance_profile.server["controller"].name
-  tags                   = { Name = "devops-ansible-controller" }
-  depends_on             = [aws_route_table_association.private]
+  ami                         = data.aws_ami.ubuntu.id
+  instance_type               = "t3.micro"
+  subnet_id                   = aws_subnet.private.id
+  private_ip                  = "10.0.0.135"
+  vpc_security_group_ids      = [aws_security_group.private.id]
+  iam_instance_profile        = aws_iam_instance_profile.server["controller"].name
+  user_data                   = file("${path.module}/controller-userdata.sh")
+  user_data_replace_on_change = true
+  tags                        = { Name = "devops-ansible-controller" }
+  depends_on                  = [aws_route_table_association.private]
 }
 
 resource "aws_instance" "monitoring" {

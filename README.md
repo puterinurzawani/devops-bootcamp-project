@@ -6,10 +6,10 @@ One system that brings together everything from the Infratify DevOps Bootcamp 20
 
 | What | URL |
 |---|---|
-| Web application | https://web.jerebu.my |
-| Monitoring (Grafana) | https://monitoring.jerebu.my |
-| Documentation (this page) | https://docs.jerebu.my |
-| Source repository | https://github.com/puterinurzawani/devops-bootcamp-project |
+| Web application | <https://web.jerebu.my> |
+| Monitoring (Grafana) | <https://monitoring.jerebu.my> |
+| Documentation (this page) | <https://docs.jerebu.my> |
+| Source repository | <https://github.com/puterinurzawani/devops-bootcamp-project> |
 
 Grafana login details for review are submitted separately through Infratify, not stored in this public repository.
 
@@ -199,7 +199,7 @@ Grafana's Prometheus data source and dashboards are provisioned from files in th
 |---|---|---|
 | `ci.yml` | Every pull request and push to `main` | `terraform fmt -check`, then `terraform plan` on pull requests |
 | `deploy.yml` | Push to `main` that changes `app/` | Builds the image, pushes it to ECR, then deploys it to the web server through SSM and runs a smoke test |
-| `pages.yml` | Push to `main` that changes the docs | Publishes this README to https://docs.jerebu.my |
+| `pages.yml` | Push to `main` that changes the docs | Publishes this README to <https://docs.jerebu.my> |
 
 GitHub Actions signs in to AWS with OIDC, so there are no stored access keys. Each workflow has its own role:
 
@@ -239,7 +239,7 @@ The `protect-main` ruleset requires a pull request and both checks (`Terraform f
 | Deploy image to the web server in CI | `deploy.yml`, deploy job through SSM |
 | Code format checked | `ci.yml`, `terraform fmt -check` |
 | Plan gate on pull requests | `ci.yml` plan job, required by the `protect-main` ruleset |
-| Pages on my own domain | https://docs.jerebu.my |
+| Pages on my own domain | <https://docs.jerebu.my> |
 | Ansible without port 22 | `amazon.aws.aws_ssm` connection |
 | Least privilege IAM per server | One role per server in `terraform/iam.tf` |
 

@@ -10,3 +10,4 @@ crash.log
 *.key
 .env
 ansible/roles/
+*Zone.Identifier

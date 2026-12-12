@@ -83,3 +83,14 @@ resource "cloudflare_dns_record" "monitoring" {
   ttl     = 1
   comment = "Managed by Terraform: Cloudflare Tunnel to Grafana"
 }
+
+# docs.jerebu.my -> GitHub Pages. DNS only, so GitHub can issue its own certificate.
+resource "cloudflare_dns_record" "docs" {
+  zone_id = local.cf_zone_id
+  name    = "docs.${local.domain}"
+  type    = "CNAME"
+  content = "puterinurzawani.github.io"
+  proxied = false
+  ttl     = 1
+  comment = "Managed by Terraform: GitHub Pages documentation site"
+}

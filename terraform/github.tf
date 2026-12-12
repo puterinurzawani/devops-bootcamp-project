@@ -2,7 +2,9 @@
 # no stored access keys. One role per workflow, each scoped to what it needs.
 
 locals {
-  github_repo = "puterinurzawani/devops-bootcamp-project"
+  # GitHub's OIDC subject includes the immutable owner and repository IDs,
+  # so a deleted and recreated repository with the same name cannot assume these roles
+  github_subject = "repo:puterinurzawani@149641007/devops-bootcamp-project@1492470194"
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -30,7 +32,7 @@ data "aws_iam_policy_document" "github_plan_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.github_repo}:pull_request"]
+      values   = ["${local.github_subject}:pull_request"]
     }
   }
 }
@@ -91,7 +93,7 @@ data "aws_iam_policy_document" "github_deploy_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.github_repo}:ref:refs/heads/main"]
+      values   = ["${local.github_subject}:ref:refs/heads/main"]
     }
   }
 }

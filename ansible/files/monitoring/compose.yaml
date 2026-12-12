@@ -13,6 +13,10 @@ services:
     container_name: grafana
     ports:
       - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD}
+      GF_SERVER_ROOT_URL: https://monitoring.jerebu.my
+      GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana-data:/var/lib/grafana
       - ./datasource.yaml:/etc/grafana/provisioning/datasources/datasource.yaml:ro
@@ -20,6 +24,18 @@ services:
       - ./dashboards:/etc/grafana/dashboards:ro
     depends_on:
       - prometheus
+    restart: unless-stopped
+
+  # Outbound-only connector: exposes Grafana at monitoring.jerebu.my
+  # without opening any inbound port on this server
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      - grafana
     restart: unless-stopped
 
 volumes:

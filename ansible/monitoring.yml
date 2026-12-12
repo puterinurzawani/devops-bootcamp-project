@@ -1,8 +1,13 @@
-- name: Deploy Prometheus and Grafana on the monitoring server
+- name: Deploy Prometheus, Grafana and cloudflared on the monitoring server
   hosts: monitoring
   become: true
   vars:
     stack_dir: /opt/monitoring
+    grafana_url: http://localhost:3000
+    # Read on the controller from SSM Parameter Store (created by Terraform)
+    grafana_admin_password: "{{ lookup('amazon.aws.ssm_parameter', '/devops/grafana/admin-password', region='ap-southeast-1') }}"
+    grafana_reviewer_password: "{{ lookup('amazon.aws.ssm_parameter', '/devops/grafana/reviewer-password', region='ap-southeast-1') }}"
+    tunnel_token: "{{ lookup('amazon.aws.ssm_parameter', '/devops/cloudflare/tunnel-token', region='ap-southeast-1') }}"
 
   tasks:
     - name: Create the monitoring stack directories
@@ -39,10 +44,54 @@
         mode: "0644"
       notify: Restart Prometheus
 
+    - name: Write the secrets file for Compose
+      ansible.builtin.copy:
+        dest: "{{ stack_dir }}/.env"
+        content: |
+          GF_SECURITY_ADMIN_PASSWORD={{ grafana_admin_password }}
+          TUNNEL_TOKEN={{ tunnel_token }}
+        mode: "0600"
+      no_log: true
+
     - name: Start the monitoring stack
       community.docker.docker_compose_v2:
         project_src: "{{ stack_dir }}"
         state: present
+
+    - name: Wait for Grafana to be ready
+      ansible.builtin.uri:
+        url: "{{ grafana_url }}/api/health"
+      register: grafana_health
+      until: grafana_health.status == 200
+      retries: 30
+      delay: 5
+
+    - name: Check whether the reviewer account exists
+      ansible.builtin.uri:
+        url: "{{ grafana_url }}/api/users/lookup?loginOrEmail=reviewer"
+        user: admin
+        password: "{{ grafana_admin_password }}"
+        force_basic_auth: true
+        status_code: [200, 404]
+      register: reviewer_lookup
+      no_log: true
+
+    - name: Create the read-only reviewer account
+      ansible.builtin.uri:
+        url: "{{ grafana_url }}/api/admin/users"
+        method: POST
+        user: admin
+        password: "{{ grafana_admin_password }}"
+        force_basic_auth: true
+        body_format: json
+        body:
+          name: Reviewer
+          login: reviewer
+          password: "{{ grafana_reviewer_password }}"
+          OrgId: 1
+      when: reviewer_lookup.status == 404
+      changed_when: true
+      no_log: true
 
   handlers:
     - name: Restart the monitoring stack
